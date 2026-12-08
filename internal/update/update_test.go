@@ -17,6 +17,7 @@ limitations under the License.
 package update
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -171,6 +172,13 @@ func TestUpdateWithSettersSummary(t *testing.T) {
 			want:    image + ":latest digest " + oldDigest + " -> " + newDigest,
 		},
 		{
+			fixture: "tag-with-digest",
+			ref:     reflectorv1.ImageRef{Name: image, Tag: "latest", Digest: newDigest},
+			setters: []string{"automation-ns:policy:tag-with-digest"},
+			want: image + " tag-with-digest latest@" + oldDigest +
+				" -> latest@" + newDigest,
+		},
+		{
 			fixture: "unmanaged-tag",
 			ref:     reflectorv1.ImageRef{Name: image, Tag: "latest", Digest: newDigest},
 			setters: []string{"automation-ns:policy:digest"},
@@ -221,4 +229,23 @@ func TestUpdateWithSettersSummary(t *testing.T) {
 			g.Expect(result.Summary()).To(Equal(tt.want))
 		})
 	}
+}
+
+func TestUpdateWithSettersTagWithDigestWithoutDigest(t *testing.T) {
+	g := NewWithT(t)
+	policies := []reflectorv1.ImagePolicy{{
+		Namespace: "automation-ns", Name: "policy",
+		Status: reflectorv1.ImagePolicyStatus{
+			LatestRef: &reflectorv1.ImageRef{Name: "ghcr.io/stefanprodan/podinfo", Tag: "6.5.1"},
+		},
+	}}
+
+	out := t.TempDir()
+	in := filepath.Join("testdata", "summary", "tag-with-digest", "original")
+	result, err := UpdateWithSetters(logr.Discard(), in, out, policies)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(result.Changes()).To(BeEmpty())
+	files, err := os.ReadDir(out)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(files).To(BeEmpty())
 }

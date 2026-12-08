@@ -80,10 +80,10 @@ func (r *Result) addImage(setter string, ref reflectorv1.ImageRef) {
 // Summary returns a description of the changes, one line per distinct change,
 // sorted and joined by newlines, without a trailing newline. A change made by a
 // full-reference setter is described as "<old> -> <new>". A change made by a
-// tag, name or digest setter is prefixed with the policy's image name and the
-// field, e.g. "<image> tag <old> -> <new>"; the digest label also carries the
-// policy's tag. Values are printed as written to the file. A result without
-// changes gives an empty string.
+// tag, name, digest or tag-with-digest setter is prefixed with the policy's
+// image name and the field, e.g. "<image> tag <old> -> <new>"; the digest label
+// also carries the policy's tag. Values are printed as written to the file.
+// A result without changes gives an empty string.
 func (r Result) Summary() string {
 	var lines []string
 	for _, change := range r.Changes() {
@@ -91,7 +91,7 @@ func (r Result) Summary() string {
 		parts := strings.Split(change.Setter, ":")
 		if image, ok := r.images[change.Setter]; ok && len(parts) == 3 {
 			switch parts[2] {
-			case "tag", "name":
+			case "tag", "name", "tag-with-digest":
 				line = image.Name + " " + parts[2] + " " + line
 			case "digest":
 				label := image.Name
