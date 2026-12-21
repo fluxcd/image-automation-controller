@@ -51,8 +51,8 @@ import (
 	"github.com/fluxcd/pkg/runtime/patch"
 	"github.com/fluxcd/pkg/runtime/predicates"
 	runtimereconcile "github.com/fluxcd/pkg/runtime/reconcile"
-	fluxbroker "github.com/fluxcd/pkg/spiffe/brokerapi"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
+	"github.com/spiffe/go-spiffe/v2/exp/brokerapi"
 
 	imagev1 "github.com/fluxcd/image-automation-controller/api/v1"
 	"github.com/fluxcd/image-automation-controller/internal/features"
@@ -115,7 +115,7 @@ type ImageUpdateAutomationReconciler struct {
 	patchOptions []patch.Option
 
 	tokenCache   *cache.TokenCache
-	spiffeBroker fluxbroker.Interface
+	spiffeBroker *brokerapi.Client
 }
 
 type ImageUpdateAutomationReconcilerOptions struct {
@@ -123,7 +123,7 @@ type ImageUpdateAutomationReconcilerOptions struct {
 	RateLimiter             workqueue.TypedRateLimiter[reconcile.Request]
 	RecoverPanic            bool
 	TokenCache              *cache.TokenCache
-	SPIFFEBroker            fluxbroker.Interface
+	SPIFFEBroker            *brokerapi.Client
 }
 
 func (r *ImageUpdateAutomationReconciler) SetupWithManager(ctx context.Context, mgr ctrl.Manager, opts ImageUpdateAutomationReconcilerOptions) error {

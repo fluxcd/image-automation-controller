@@ -33,8 +33,8 @@ import (
 	"github.com/fluxcd/pkg/git/gogit"
 	"github.com/fluxcd/pkg/git/repository"
 	"github.com/fluxcd/pkg/runtime/acl"
-	fluxbroker "github.com/fluxcd/pkg/spiffe/brokerapi"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/spiffe/go-spiffe/v2/exp/brokerapi"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -116,7 +116,7 @@ type SourceOptions struct {
 	noCrossNamespaceRef    bool
 	gitAllBranchReferences bool
 	tokenCache             *cache.TokenCache
-	spiffeBroker           fluxbroker.Interface
+	spiffeBroker           *brokerapi.Client
 	objName                string
 	objNamespace           string
 	defaultServiceAccount  string
@@ -151,7 +151,7 @@ func WithSourceOptionTokenCache(tc *cache.TokenCache) SourceOption {
 
 // WithSourceOptionSPIFFEBroker configures the SourceManager to use the given
 // SPIFFE Broker client for the `spiffe` credential provider.
-func WithSourceOptionSPIFFEBroker(client fluxbroker.Interface) SourceOption {
+func WithSourceOptionSPIFFEBroker(client *brokerapi.Client) SourceOption {
 	return func(so *SourceOptions) {
 		so.spiffeBroker = client
 	}
