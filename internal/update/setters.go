@@ -162,6 +162,13 @@ func UpdateWithSetters(tracelog logr.Logger, inpath, outpath string, policies []
 		tracelog.Info("adding setter", "name", digestSetter)
 		defs[fieldmeta.SetterDefinitionPrefix+digestSetter] = setterSchema(digestSetter, digest)
 		imageRefs[digestSetter] = ref
+
+		if digest != "" {
+			tagWithDigestSetter := imageSetter + ":tag-with-digest"
+			tracelog.Info("adding setter", "name", tagWithDigestSetter)
+			defs[fieldmeta.SetterDefinitionPrefix+tagWithDigestSetter] = setterSchema(tagWithDigestSetter, tag+"@"+digest)
+			imageRefs[tagWithDigestSetter] = ref
+		}
 	}
 
 	settersSchema.Definitions = defs

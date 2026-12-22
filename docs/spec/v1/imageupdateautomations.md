@@ -454,12 +454,13 @@ and a blank line, as in the example above.
 The form of each line depends on the setter that made the change (see
 [Marking images for update](#marking-images-for-update)):
 
-| Setter                            | Line                                    |
-|-----------------------------------|-----------------------------------------|
-| `<namespace>:<policy>`            | `<old> -> <new>`                        |
-| `<namespace>:<policy>:tag`        | `<image> tag <old> -> <new>`            |
-| `<namespace>:<policy>:digest`     | `<image>:<tag> digest <old> -> <new>`   |
-| `<namespace>:<policy>:name`       | `<image> name <old> -> <new>`           |
+| Setter                                  | Line                                      |
+|-----------------------------------------|-------------------------------------------|
+| `<namespace>:<policy>`                  | `<old> -> <new>`                          |
+| `<namespace>:<policy>:tag`              | `<image> tag <old> -> <new>`              |
+| `<namespace>:<policy>:digest`           | `<image>:<tag> digest <old> -> <new>`     |
+| `<namespace>:<policy>:name`             | `<image> name <old> -> <new>`             |
+| `<namespace>:<policy>:tag-with-digest`  | `<image> tag-with-digest <old> -> <new>`  |
 
 `<image>` and `<tag>` are the name and the tag of the latest image reported by
 the ImagePolicy at the time of the update. The digest line carries the policy's
@@ -928,6 +929,19 @@ spec:
       tag: 4.0.6 # {"$imagepolicy": "flux-system:my-policy:tag"}
       digest: sha256:6129bb944cada32b4662eafd13fd9904d34c77286bf2ec4523eaedb711757cb0 # {"$imagepolicy": "flux-system:my-policy:digest"}
 ```
+
+For charts that build the image reference as `repository:tag` and accept
+`tag@digest` in the tag value, use the `tag-with-digest` setter:
+
+```yaml
+spec:
+  values:
+    image:
+      repository: ghcr.io/my-org/my-app # {"$imagepolicy": "flux-system:my-policy:name"}
+      tag: 4.0.6@sha256:6129bb944cada32b4662eafd13fd9904d34c77286bf2ec4523eaedb711757cb0 # {"$imagepolicy": "flux-system:my-policy:tag-with-digest"}
+```
+
+If the ImagePolicy does not report a digest, the setter skips the update.
 
 **Note:** For the `digest` field to be available in the ImagePolicy status,
 the `.spec.digestReflectionPolicy` field of the ImagePolicy must be set to
