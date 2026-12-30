@@ -213,7 +213,8 @@ func setAll(schema *spec.Schema, tracelog logr.Logger, callback func(file, sette
 					return nil, err
 				}
 
-				filter.Callback = func(setter, oldValue, newValue string) {
+			filter.File = path
+			filter.Callback = func(setter, oldValue, newValue string) {
 					if newValue != oldValue {
 						callback(path, setter, nodes[i], oldValue, newValue)
 						filesToUpdate.Insert(path)

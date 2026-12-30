@@ -18,6 +18,7 @@ package update
 
 import (
 	"encoding/json"
+	"regexp"
 
 	"github.com/go-logr/logr"
 	"k8s.io/kube-openapi/pkg/validation/spec"
@@ -51,6 +52,8 @@ type SetAllCallback struct {
 	SettersSchema *spec.Schema
 	Callback      func(setter, oldValue, newValue string)
 	Trace         logr.Logger
+	// File is the file being filtered, for trace logs. It may be empty.
+	File string
 }
 
 func (s *SetAllCallback) TraceOrDiscard() logr.Logger {
@@ -144,8 +147,25 @@ func (s *SetAllCallback) set(field *yaml.RNode, ext *extension, sch *spec.Schema
 }
 
 // visitScalar
+var imagePolicyMarker = regexp.MustCompile(`"\$imagepolicy"\s*:\s*"([^"]+)"`)
+
+// logUnmatchedMarker traces an $imagepolicy marker that matched no
+// available policy, so a typo or a stale namespace can be found in
+// the logs instead of failing silently.
+func (s *SetAllCallback) logUnmatchedMarker(object *yaml.RNode, p string) {
+	node := object.YNode()
+	for _, comment := range []string{node.LineComment, node.HeadComment, node.FootComment} {
+		if m := imagePolicyMarker.FindStringSubmatch(comment); m != nil {
+			s.TraceOrDiscard().Info("image policy marker did not match an available policy",
+				"marker", m[1], "file", s.File, "path", p)
+			return
+		}
+	}
+}
+
 func (s *SetAllCallback) visitScalar(object *yaml.RNode, p string, fieldSchema *openapi.ResourceSchema) error {
 	if fieldSchema == nil {
+		s.logUnmatchedMarker(object, p)
 		return nil
 	}
 	// get the openAPI for this field describing how to apply the setter
@@ -153,7 +173,8 @@ func (s *SetAllCallback) visitScalar(object *yaml.RNode, p string, fieldSchema *
 	if err != nil {
 		return err
 	}
-	if ext == nil {
+	if ext == nil || ext.Setter == nil {
+		s.logUnmatchedMarker(object, p)
 		return nil
 	}
 
