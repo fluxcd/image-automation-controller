@@ -17,6 +17,8 @@ limitations under the License.
 package update
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/go-logr/logr"
@@ -117,4 +119,33 @@ func TestGetExtFromSchema(t *testing.T) {
 			}
 		})
 	}
+}
+
+type capturingSink struct{ lines *[]string }
+
+func (c capturingSink) Init(logr.RuntimeInfo)        {}
+func (c capturingSink) Enabled(int) bool             { return true }
+func (c capturingSink) Error(error, string, ...any)  {}
+func (c capturingSink) WithValues(...any) logr.LogSink { return c }
+func (c capturingSink) WithName(string) logr.LogSink   { return c }
+func (c capturingSink) Info(_ int, msg string, keysAndValues ...any) {
+	*c.lines = append(*c.lines, fmt.Sprint(msg, " ", keysAndValues))
+}
+
+func TestUnmatchedImagePolicyMarkerIsTraced(t *testing.T) {
+	g := NewWithT(t)
+	node, err := yaml.Parse("image: podinfo:6.0.0 # {\"$imagepolicy\": \"team-old:podinfo\"}\n")
+	g.Expect(err).ToNot(HaveOccurred())
+
+	var lines []string
+	callback := SetAllCallback{
+		SettersSchema: &spec.Schema{Definitions: map[string]spec.Schema{}},
+		Trace:         logr.New(capturingSink{lines: &lines}),
+		File:          "deployment.yaml",
+	}
+	_, err = callback.Filter(node)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(strings.Join(lines, "\n")).To(ContainSubstring("did not match an available policy"))
+	g.Expect(strings.Join(lines, "\n")).To(ContainSubstring("team-old:podinfo"))
+	g.Expect(strings.Join(lines, "\n")).To(ContainSubstring("deployment.yaml"))
 }
