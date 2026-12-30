@@ -286,6 +286,19 @@ CommitSpec
 </tr>
 <tr>
 <td>
+<code>notificationTemplate</code><br>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>NotificationTemplate formats successful push events using .CommitSHA,
+.Branch and .Message. Invalid or blank templates use the push summary.</p>
+</td>
+</tr>
+<tr>
+<td>
 <code>push</code><br>
 <em>
 <a href="#image.toolkit.fluxcd.io/v1.PushSpec">

@@ -642,3 +642,30 @@ func (pr PushResult) Summary() string {
 	}
 	return summary.String()
 }
+
+// Notification renders a successful push event. A formatting failure must
+// never cause a completed push to be retried.
+func (pr PushResult) Notification(format string) string {
+	if format == "" {
+		return pr.Summary()
+	}
+	t, err := template.New("notification").Funcs(sprig.HermeticTxtFuncMap()).Parse(format)
+	if err != nil {
+		return pr.Summary()
+	}
+
+	data := struct {
+		CommitSHA string
+		Branch    string
+		Message   string
+	}{
+		CommitSHA: pr.commit.Hash.String(),
+		Branch:    pr.branch,
+		Message:   pr.commit.Message,
+	}
+	var buf strings.Builder
+	if err := t.Execute(&buf, data); err != nil || strings.TrimSpace(buf.String()) == "" {
+		return pr.Summary()
+	}
+	return buf.String()
+}

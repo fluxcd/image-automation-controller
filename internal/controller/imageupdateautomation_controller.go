@@ -593,24 +593,19 @@ func observedPoliciesChanged(previous, current imagev1.ObservedPolicies) bool {
 	return false
 }
 
-// notify emits notifications and events based on the state of the object and
-// the given PushResult. It tries to always send the PushResult commit message
-// if there has been any update. Otherwise, a generic up-to-date message. In
-// case of any failure, the failure message is read from the Ready condition and
-// included in the event.
-func (r *ImageUpdateAutomationReconciler) notify(ctx context.Context, oldObj, newObj conditions.Setter, result *source.PushResult, syncNeeded bool) {
+// notify reports successful pushes, readiness transitions and reconciliation failures.
+func (r *ImageUpdateAutomationReconciler) notify(ctx context.Context, oldObj conditions.Setter, newObj *imagev1.ImageUpdateAutomation, result *source.PushResult, syncNeeded bool) {
 	related := sourceRefObject(newObj)
 	// Use the Ready message as the notification message by default.
 	ready := conditions.Get(newObj, meta.ReadyCondition)
 	msg := ready.Message
 
-	// If there's a PushResult, use the summary as the notification message.
-	if result != nil {
-		msg = result.Summary()
-	}
-
-	// Was ready before and is ready now, with new push result,
-	if conditions.IsReady(oldObj) && conditions.IsReady(newObj) && result != nil {
+	if result != nil && conditions.IsReady(newObj) {
+		var format string
+		if git := newObj.Spec.GitSpec; git != nil {
+			format = git.NotificationTemplate
+		}
+		msg = result.Notification(format)
 		eventLogf(ctx, r, newObj, related, corev1.EventTypeNormal, ready.Reason, imagev1.ActionReconcile, "%s", msg)
 		return
 	}

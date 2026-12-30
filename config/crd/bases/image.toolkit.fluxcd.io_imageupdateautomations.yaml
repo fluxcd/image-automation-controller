@@ -185,6 +185,11 @@ spec:
                     required:
                     - author
                     type: object
+                  notificationTemplate:
+                    description: |-
+                      NotificationTemplate formats successful push events using .CommitSHA,
+                      .Branch and .Message. Invalid or blank templates use the push summary.
+                    type: string
                   push:
                     description: |-
                       Push specifies how and where to push commits made by the

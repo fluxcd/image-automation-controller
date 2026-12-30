@@ -32,6 +32,11 @@ type GitSpec struct {
 	// +required
 	Commit CommitSpec `json:"commit"`
 
+	// NotificationTemplate formats successful push events using .CommitSHA,
+	// .Branch and .Message. Invalid or blank templates use the push summary.
+	// +optional
+	NotificationTemplate string `json:"notificationTemplate,omitempty"`
+
 	// Push specifies how and where to push commits made by the
 	// automation. If missing, commits are pushed (back) to
 	// `.spec.checkout.branch` or its default.
