@@ -2242,6 +2242,27 @@ func TestImageUpdateAutomationReconciler_notify(t *testing.T) {
 			wantKubeEvent: "Normal Succeeded repository up-to-date",
 		},
 		{
+			name:       "custom notification without push configuration",
+			pushResult: testPushResult,
+			syncNeeded: true,
+			oldObjBeforeFunc: func(obj conditions.Setter) {
+				conditions.MarkTrue(obj, meta.ReadyCondition, meta.SucceededReason, "%s", readyMessage)
+			},
+			newObjBeforeFunc: func(obj conditions.Setter) {
+				obj.(*imagev1.ImageUpdateAutomation).Spec.GitSpec = &imagev1.GitSpec{
+					NotificationTemplate: "100% {{.Branch}}",
+				}
+				conditions.MarkTrue(obj, meta.ReadyCondition, meta.SucceededReason, "%s", readyMessage)
+			},
+			wantEvent: &eventv1.Event{
+				Severity: eventv1.EventSeverityInfo,
+				Reason:   meta.SucceededReason,
+				Action:   imagev1.ActionReconcile.String(),
+				Message:  "100% branch",
+			},
+			wantKubeEvent: "Normal Succeeded 100% branch",
+		},
+		{
 			name:       "was ready, new update, is ready",
 			pushResult: testPushResult,
 			syncNeeded: true,
@@ -2343,6 +2364,9 @@ func TestImageUpdateAutomationReconciler_notify(t *testing.T) {
 				},
 			}
 			newObj := oldObj.DeepCopy()
+			if tt.pushResult == nil {
+				newObj.Spec.GitSpec = &imagev1.GitSpec{NotificationTemplate: "push only"}
+			}
 
 			if tt.oldObjBeforeFunc != nil {
 				tt.oldObjBeforeFunc(oldObj)

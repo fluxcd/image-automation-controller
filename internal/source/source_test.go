@@ -1920,3 +1920,16 @@ func TestSourceManager_CompletePushIgnoresLocalPushBranch(t *testing.T) {
 	g.Expect(pushed).To(BeFalse())
 	g.Expect(pushResult).To(BeNil())
 }
+
+func TestPushResult_Notification(t *testing.T) {
+	g := NewWithT(t)
+	const sha = "a47b32f4814810acac804df5054ec37cbfdbfb53"
+	pr, err := NewPushResult("main", sha, "100% ready\nnext line\n")
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(pr.Notification(`{{.CommitSHA}} {{.Branch}} {{.Message | toJson}}`)).
+		To(Equal(sha + ` main "100% ready\nnext line\n"`))
+
+	for _, format := range []string{"", "{{", "partial {{.Missing}}", `{{fail "private detail"}}`, "  {{if false}}unused{{end}}"} {
+		g.Expect(pr.Notification(format)).To(Equal(pr.Summary()), "format %q", format)
+	}
+}

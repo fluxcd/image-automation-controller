@@ -639,6 +639,31 @@ spec:
         cluster: prod
 ```
 
+#### Notification template
+
+The optional `.spec.git.notificationTemplate` formats the event message after a
+successful push, including when `.spec.git.push` is omitted. It leaves the Git
+commit message unchanged. For example, to send a JSON object, set this field
+alongside `.spec.git.commit`:
+
+```yaml
+spec:
+  git:
+    notificationTemplate: >-
+      {{ dict "sha" .CommitSHA "branch" .Branch "message" .Message | toJson }}
+```
+
+The Go text template supports the same hermetic Sprig functions as the commit
+template. Its inputs are the full commit SHA (`.CommitSHA`), the push branch
+name (`.Branch`), and the original commit message including line breaks
+(`.Message`). Keep sensitive data out of templates and commit messages because
+events are also logged.
+
+If the template is omitted, fails to parse or execute, or produces only
+whitespace or no output, the controller uses the default push summary without
+retrying the push. Failures and reconciliations without a push keep their
+usual messages.
+
 #### Push
 
 `.spec.git.push` is an optional field that specifies how the commits are pushed
